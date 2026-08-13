@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema(
     dailyStreak: { type: Number, default: 0 },
     longestStreak: { type: Number, default: 0 },
     lastActiveDate: { type: String },
+    timezoneOffsetMinutes: { type: Number, default: 0 },
     disabled: { type: Boolean, default: false },
     goals: {
       targetStreak: { type: Number },

@@ -13,7 +13,7 @@ async function listDue(req, res) {
   const filter = { user: req.user._id, nextReviewAt: { $lte: new Date() } };
 
   const [items, total] = await Promise.all([
-    ReviewItem.find(filter).sort({ nextReviewAt: 1 }).skip(skip).limit(limit).populate("question"),
+    ReviewItem.find(filter).sort({ nextReviewAt: 1 }).skip(skip).limit(limit).populate("question").lean(),
     ReviewItem.countDocuments(filter),
   ]);
 

@@ -4,10 +4,20 @@ const QuestionFlag = require("../models/QuestionFlag");
 const { ensureDueForReview } = require("../utils/reviewLeitner");
 const { parseCSV } = require("../utils/csvParse");
 const { checkAndAward } = require("../utils/achievements");
+const { explainQuestion } = require("../utils/ai");
 
 const VALID_DOMAINS = ["DSA", "Web Development", "HR", "Aptitude"];
 const VALID_TYPES = ["mcq", "subjective"];
 const VALID_DIFFICULTIES = ["easy", "medium", "hard"];
+
+const AI_ERROR_MESSAGES = {
+  AI_NOT_CONFIGURED: "AI explanations aren't set up on this server yet.",
+  AI_UNAUTHORIZED: "AI explanations are misconfigured (invalid API key).",
+  AI_REQUEST_FAILED: "Couldn't reach the AI service. Please try again.",
+  AI_PROVIDER_ERROR: "The AI service had an error. Please try again.",
+  AI_EMPTY_RESPONSE: "The AI service returned nothing. Please try again.",
+  AI_BAD_RESPONSE: "The AI service returned an unexpected response. Please try again.",
+};
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -28,7 +38,7 @@ async function listQuestions(req, res) {
   const skip = (page - 1) * limit;
 
   const [questions, total] = await Promise.all([
-    Question.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    Question.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
     Question.countDocuments(filter),
   ]);
 
@@ -43,7 +53,7 @@ async function listQuestions(req, res) {
 
   res.json({
     items: questions.map((q) => ({
-      ...q.toObject(),
+      ...q,
       isBookmarked: bookmarkedIds.has(String(q._id)),
     })),
     total,
@@ -119,8 +129,36 @@ async function flagQuestion(req, res) {
   if (!reason || !reason.trim()) return res.status(400).json({ message: "reason is required" });
   const question = await Question.findById(req.params.id);
   if (!question) return res.status(404).json({ message: "Question not found" });
+  const existingOpen = await QuestionFlag.findOne({ user: req.user._id, question: req.params.id, status: "open" });
+  if (existingOpen) {
+    return res.status(409).json({ message: "You already have an open report for this question" });
+  }
   const flag = await QuestionFlag.create({ user: req.user._id, question: req.params.id, reason: reason.trim() });
   res.status(201).json(flag);
+}
+
+async function aiExplainQuestion(req, res) {
+  const { userAnswer } = req.body;
+  const question = await Question.findById(req.params.id);
+  if (!question) return res.status(404).json({ message: "Question not found" });
+
+  let result;
+  try {
+    result = await explainQuestion({
+      title: question.title,
+      type: question.type,
+      options: question.options,
+      correctOptionIndex: question.correctOptionIndex,
+      modelAnswer: question.modelAnswer,
+      explanation: question.explanation,
+      userAnswer,
+    });
+  } catch (err) {
+    console.error("AI explain failed:", err);
+    return res.status(502).json({ message: AI_ERROR_MESSAGES[err.code] || "AI explanation failed. Please try again." });
+  }
+
+  res.json({ explanation: result.explanation });
 }
 
 async function listCompanies(req, res) {
@@ -226,4 +264,5 @@ module.exports = {
   listCompanies,
   bulkImport,
   flagQuestion,
+  aiExplainQuestion,
 };

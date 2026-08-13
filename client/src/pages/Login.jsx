@@ -17,9 +17,9 @@ export default function Login() {
     setError("");
     setLoading(true);
     try {
-      await login(email, password);
+      const loggedInUser = await login(email, password);
       showToast("Welcome back!", "success");
-      navigate("/dashboard");
+      navigate(loggedInUser.role === "admin" ? "/admin" : "/dashboard");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed");
     } finally {
@@ -51,7 +51,7 @@ export default function Login() {
         </div>
       </div>
       <div className="auth-panel-wrap">
-        <form className="auth-card glass-panel" onSubmit={handleSubmit}>
+        <form className="auth-form auth-card glass-panel" onSubmit={handleSubmit}>
           <h2>Log in to PrepWise</h2>
           {error && <p className="form-error">{error}</p>}
           <label>

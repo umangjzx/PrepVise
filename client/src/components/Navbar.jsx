@@ -21,6 +21,12 @@ export default function Navbar({ onOpenPalette }) {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Admin accounts don't practice — they manage the platform — so they never
+  // see the candidate nav (Dashboard, Question Bank, Mock Interview, etc.),
+  // on any page, not just while inside /admin. ProtectedRoute backs this up by
+  // redirecting an admin away from those routes if they're deep-linked to.
+  const isAdmin = user?.role === "admin";
+
   function handleLogout() {
     logout();
     navigate("/login");
@@ -38,25 +44,44 @@ export default function Navbar({ onOpenPalette }) {
     .join("")
     .toUpperCase();
 
-  const links = user?.role === "admin" ? [...LINKS, { to: "/admin", label: "Admin" }] : LINKS;
-
   return (
-    <nav className="navbar">
-      <NavLink to={user ? "/dashboard" : "/"} className="navbar-brand">
+    <nav className={isAdmin ? "navbar navbar-admin" : "navbar"}>
+      <NavLink to={user ? (isAdmin ? "/admin" : "/dashboard") : "/"} className="navbar-brand">
         <span className="brand-mark">
           <Icon name="sparkles" size={16} />
         </span>
         PrepWise
+        {isAdmin && <span className="navbar-admin-tag">Admin Console</span>}
       </NavLink>
 
-      {user && (
+      {user && isAdmin && (
+        <div className="navbar-links navbar-links-admin">
+          <button
+            className="btn btn-ghost btn-sm icon-btn"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          >
+            <Icon name={theme === "dark" ? "sun" : "moon"} size={15} />
+          </button>
+          <NavLink to="/profile" className="navbar-user">
+            <span className="user-avatar">{initials}</span>
+            <span className="navbar-username">{user.name}</span>
+          </NavLink>
+          <button className="btn btn-ghost btn-sm" onClick={handleLogout}>
+            <Icon name="logout" size={14} />
+          </button>
+        </div>
+      )}
+
+      {user && !isAdmin && (
         <>
           <button className="mobile-menu-btn" onClick={() => setMobileOpen((v) => !v)} aria-label="Toggle menu">
             <Icon name={mobileOpen ? "x" : "menu"} size={20} />
           </button>
 
           <div className="navbar-links desktop-only">
-            {links.map((l) => (
+            {LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} className={linkClass}>
                 {l.label}
               </NavLink>
@@ -88,7 +113,7 @@ export default function Navbar({ onOpenPalette }) {
 
           {mobileOpen && (
             <div className="mobile-menu glass-panel">
-              {links.map((l) => (
+              {LINKS.map((l) => (
                 <NavLink key={l.to} to={l.to} className={linkClass} onClick={() => setMobileOpen(false)}>
                   {l.label}
                 </NavLink>

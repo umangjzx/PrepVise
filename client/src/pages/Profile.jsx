@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import Icon from "../components/Icon";
 import TiltCard from "../components/TiltCard";
+import { DOMAINS } from "../constants";
 
-const DOMAINS = ["DSA", "Web Development", "HR", "Aptitude"];
 const HISTORY_PAGE_SIZE = 10;
 
 export default function Profile() {
@@ -70,10 +71,9 @@ export default function Profile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historyFilters]);
 
-  async function loadAllAttempts() {
+  async function fetchAllAttempts() {
     if (attempts) return attempts;
     const res = await api.get("/attempts", { params: { limit: 200 } });
-    setAttempts(res.data.items);
     return res.data.items;
   }
 
@@ -85,7 +85,8 @@ export default function Profile() {
   async function exportCsv() {
     setExporting(true);
     try {
-      const data = await loadAllAttempts();
+      const data = await fetchAllAttempts();
+      setAttempts(data);
       const completed = data.filter((a) => a.completedAt);
       const headers = ["domain", "mode", "score", "totalQuestions", "startedAt", "completedAt"];
       const rows = completed.map((a) =>
@@ -111,8 +112,12 @@ export default function Profile() {
   async function exportPdf() {
     setExporting(true);
     try {
-      await loadAllAttempts();
-      setTimeout(() => window.print(), 50);
+      const data = await fetchAllAttempts();
+      // flushSync forces the .print-only table to actually commit to the DOM
+      // before we hand off to window.print(), instead of hoping a fixed delay
+      // was long enough for React to finish rendering.
+      flushSync(() => setAttempts(data));
+      window.print();
     } catch (err) {
       showToast(err.response?.data?.message || "Failed to prepare print view", "error");
     } finally {

@@ -8,9 +8,8 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { SkeletonPage } from "../components/Skeleton";
 import Icon from "../components/Icon";
 import TagInput from "../components/TagInput";
+import { DOMAINS, DIFFICULTIES } from "../constants";
 
-const DOMAINS = ["DSA", "Web Development", "HR", "Aptitude"];
-const DIFFICULTIES = ["easy", "medium", "hard"];
 const PAGE_SIZE = 20;
 
 function ChartTooltip({ active, payload, label }) {
@@ -60,6 +59,8 @@ export default function AdminPanel() {
   const [stats, setStats] = useState(null);
   const [questionData, setQuestionData] = useState(null);
   const [listSearch, setListSearch] = useState("");
+  const [listDomain, setListDomain] = useState("");
+  const [listDifficulty, setListDifficulty] = useState("");
   const [listPage, setListPage] = useState(1);
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
@@ -72,6 +73,8 @@ export default function AdminPanel() {
 
   const [usersData, setUsersData] = useState(null);
   const [usersSearch, setUsersSearch] = useState("");
+  const [usersRole, setUsersRole] = useState("");
+  const [usersStatus, setUsersStatus] = useState("");
   const [usersPage, setUsersPage] = useState(1);
   const [expandedUserId, setExpandedUserId] = useState(null);
   const [userAttempts, setUserAttempts] = useState(null);
@@ -91,9 +94,11 @@ export default function AdminPanel() {
     api.get("/dashboard/admin").then((res) => setStats(res.data));
   }
 
-  function loadUsers(page = usersPage, search = usersSearch) {
+  function loadUsers(page = usersPage, search = usersSearch, role = usersRole, status = usersStatus) {
     const params = { page, limit: PAGE_SIZE };
     if (search.trim()) params.search = search.trim();
+    if (role) params.role = role;
+    if (status) params.status = status;
     api.get("/admin/users", { params }).then((res) => setUsersData(res.data));
   }
 
@@ -113,9 +118,11 @@ export default function AdminPanel() {
     api.get("/admin/settings").then((res) => setSettingsForm(res.data));
   }
 
-  function loadQuestions(page = listPage, search = listSearch) {
+  function loadQuestions(page = listPage, search = listSearch, domain = listDomain, difficulty = listDifficulty) {
     const params = { page, limit: PAGE_SIZE };
     if (search.trim()) params.search = search.trim();
+    if (domain) params.domain = domain;
+    if (difficulty) params.difficulty = difficulty;
     api.get("/questions", { params }).then((res) => setQuestionData(res.data));
   }
 
@@ -140,11 +147,11 @@ export default function AdminPanel() {
     if (tab !== "list") return;
     const t = setTimeout(() => {
       setListPage(1);
-      loadQuestions(1, listSearch);
+      loadQuestions(1, listSearch, listDomain, listDifficulty);
     }, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listSearch]);
+  }, [listSearch, listDomain, listDifficulty]);
 
   useEffect(() => {
     if (tab !== "users") return;
@@ -156,11 +163,11 @@ export default function AdminPanel() {
     if (tab !== "users") return;
     const t = setTimeout(() => {
       setUsersPage(1);
-      loadUsers(1, usersSearch);
+      loadUsers(1, usersSearch, usersRole, usersStatus);
     }, 350);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [usersSearch]);
+  }, [usersSearch, usersRole, usersStatus]);
 
   useEffect(() => {
     if (tab !== "flags") return;
@@ -253,10 +260,14 @@ export default function AdminPanel() {
   async function confirmDelete() {
     const id = pendingDelete;
     setPendingDelete(null);
-    await api.delete(`/questions/${id}`);
-    showToast("Question deleted", "success");
-    loadQuestions();
-    loadStats();
+    try {
+      await api.delete(`/questions/${id}`);
+      showToast("Question deleted", "success");
+      loadQuestions();
+      loadStats();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to delete question", "error");
+    }
   }
 
   async function editQuestionById(id) {
@@ -340,88 +351,137 @@ export default function AdminPanel() {
 
   if (!stats || !questionData) return <SkeletonPage />;
 
+  const NAV_ITEMS = [
+    { key: "overview", label: "Overview", icon: "grid", description: "Snapshot of platform health at a glance." },
+    {
+      key: "manage",
+      label: editingId ? "Edit Question" : "Add Question",
+      icon: "plus",
+      description: editingId ? "Update the details of an existing question." : "Create a new question for the bank.",
+    },
+    {
+      key: "list",
+      label: "All Questions",
+      icon: "layers",
+      badge: stats.questionCount,
+      description: "Search, edit, and remove questions in the bank.",
+    },
+    { key: "import", label: "Bulk Import", icon: "upload", description: "Import many questions at once from CSV or JSON." },
+    { key: "users", label: "Users", icon: "users", badge: stats.userCount, description: "Manage roles and account access." },
+    { key: "analytics", label: "Analytics", icon: "trending-up", description: "Usage trends across every candidate." },
+    {
+      key: "flags",
+      label: "Flags",
+      icon: "flag",
+      badge: flagsData && flagsStatus === "open" ? flagsData.total : undefined,
+      description: "Review questions candidates have reported.",
+    },
+    { key: "quality", label: "Quality", icon: "shield", description: "Surface weak, unused, or duplicate questions." },
+    { key: "settings", label: "Settings", icon: "settings", description: "Tune adaptive learning and session parameters." },
+  ];
+  const activeNavItem = NAV_ITEMS.find((i) => i.key === tab);
+
   return (
-    <div className="page">
-      <p className="page-eyebrow">Control Center</p>
-      <div className="page-heading-row">
-        <h1>Admin Panel</h1>
-      </div>
-
-      <div className="stat-row">
-        <TiltCard>
-          <div className="stat-card">
-            <div className="stat-icon">
-              <Icon name="user" size={18} />
-            </div>
-            <span className="stat-value">{stats.userCount}</span>
-            <span className="stat-label">Users</span>
+    <div className="page admin-page">
+      <div className="admin-shell">
+        <aside className="admin-sidebar">
+          <div className="admin-sidebar-brand">
+            <p className="page-eyebrow">Control Center</p>
+            <h1>Admin</h1>
           </div>
-        </TiltCard>
-        <TiltCard>
-          <div className="stat-card">
-            <div className="stat-icon">
-              <Icon name="grid" size={18} />
-            </div>
-            <span className="stat-value">{stats.questionCount}</span>
-            <span className="stat-label">Questions</span>
-          </div>
-        </TiltCard>
-        <TiltCard>
-          <div className="stat-card">
-            <div className="stat-icon">
-              <Icon name="check" size={18} />
-            </div>
-            <span className="stat-value">{stats.attemptCount}</span>
-            <span className="stat-label">Completed Attempts</span>
-          </div>
-        </TiltCard>
-      </div>
-
-      <div className="tab-row">
-        <button className={tab === "overview" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("overview")}>
-          Overview
-        </button>
-        <button className={tab === "manage" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("manage")}>
-          {editingId ? "Edit Question" : "Add Question"}
-        </button>
-        <button className={tab === "list" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("list")}>
-          All Questions ({stats.questionCount})
-        </button>
-        <button className={tab === "import" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("import")}>
-          Bulk Import
-        </button>
-        <button className={tab === "users" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("users")}>
-          Users
-        </button>
-        <button className={tab === "analytics" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("analytics")}>
-          Analytics
-        </button>
-        <button className={tab === "flags" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("flags")}>
-          Flags{flagsData && flagsStatus === "open" ? ` (${flagsData.total})` : ""}
-        </button>
-        <button className={tab === "quality" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("quality")}>
-          Quality
-        </button>
-        <button className={tab === "settings" ? "tab-btn active" : "tab-btn"} onClick={() => setTab("settings")}>
-          Settings
-        </button>
-      </div>
-
-      {tab === "overview" && (
-        <div className="glass-panel" style={{ padding: "1.5rem" }}>
-          <h2 className="section-title" style={{ marginTop: 0 }}>
-            Questions by Domain
-          </h2>
-          <ul className="recent-list">
-            {stats.questionsByDomain.map((d) => (
-              <li key={d.domain} className="glass-panel recent-item">
-                <span>{d.domain}</span>
-                <span style={{ fontWeight: 700 }}>{d.count}</span>
-              </li>
+          <nav className="admin-nav">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={tab === item.key ? "admin-nav-item active" : "admin-nav-item"}
+                onClick={() => setTab(item.key)}
+              >
+                <Icon name={item.icon} size={17} />
+                <span>{item.label}</span>
+                {item.badge != null && <span className="admin-nav-badge">{item.badge}</span>}
+              </button>
             ))}
-          </ul>
-        </div>
-      )}
+          </nav>
+        </aside>
+
+        <div className="admin-content">
+          <header className="admin-content-head">
+            <p className="page-eyebrow">Control Center</p>
+            <h1>{activeNavItem.label}</h1>
+            <p className="page-sub">{activeNavItem.description}</p>
+          </header>
+
+          {tab === "overview" && (
+            <>
+              <div className="stat-row">
+                <TiltCard>
+                  <div className="stat-card">
+                    <div className="stat-icon">
+                      <Icon name="users" size={18} />
+                    </div>
+                    <span className="stat-value">{stats.userCount}</span>
+                    <span className="stat-label">Users</span>
+                  </div>
+                </TiltCard>
+                <TiltCard>
+                  <div className="stat-card">
+                    <div className="stat-icon">
+                      <Icon name="layers" size={18} />
+                    </div>
+                    <span className="stat-value">{stats.questionCount}</span>
+                    <span className="stat-label">Questions</span>
+                  </div>
+                </TiltCard>
+                <TiltCard>
+                  <div className="stat-card">
+                    <div className="stat-icon">
+                      <Icon name="check" size={18} />
+                    </div>
+                    <span className="stat-value">{stats.attemptCount}</span>
+                    <span className="stat-label">Completed Attempts</span>
+                  </div>
+                </TiltCard>
+              </div>
+
+              <div className="admin-quick-grid">
+                <button type="button" className="glass-panel admin-quick-card" onClick={() => setTab("flags")}>
+                  <Icon name="flag" size={18} />
+                  <span className="admin-quick-value">
+                    {flagsData && flagsStatus === "open" ? flagsData.total : "…"}
+                  </span>
+                  <span className="stat-label">Open Flags</span>
+                </button>
+                <button type="button" className="glass-panel admin-quick-card" onClick={() => setTab("quality")}>
+                  <Icon name="shield" size={18} />
+                  <span className="admin-quick-value">
+                    {quality ? quality.zeroAttemptTotal.toLocaleString() : "…"}
+                  </span>
+                  <span className="stat-label">Never Attempted</span>
+                </button>
+                <button type="button" className="glass-panel admin-quick-card" onClick={() => setTab("quality")}>
+                  <Icon name="target" size={18} />
+                  <span className="admin-quick-value">{quality ? quality.lowAccuracy.length : "…"}</span>
+                  <span className="stat-label">Low-Accuracy Questions</span>
+                </button>
+                <button type="button" className="glass-panel admin-quick-card" onClick={() => setTab("analytics")}>
+                  <Icon name="trending-up" size={18} />
+                  <span className="admin-quick-value">{analytics ? `${analytics.completionRate}%` : "…"}</span>
+                  <span className="stat-label">Completion Rate</span>
+                </button>
+              </div>
+
+              <h2 className="section-title">Questions by Domain</h2>
+              <ul className="recent-list">
+                {stats.questionsByDomain.map((d) => (
+                  <li key={d.domain} className="glass-panel recent-item">
+                    <span>{d.domain}</span>
+                    <span style={{ fontWeight: 700 }}>{d.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
 
       {tab === "manage" && (
         <form className="glass-panel admin-form-grid" onSubmit={handleSubmit}>
@@ -520,11 +580,31 @@ export default function AdminPanel() {
                 onChange={(e) => setListSearch(e.target.value)}
               />
             </div>
+            <select className="pill-select" value={listDomain} onChange={(e) => setListDomain(e.target.value)}>
+              <option value="">All Domains</option>
+              {DOMAINS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            <select
+              className="pill-select"
+              value={listDifficulty}
+              onChange={(e) => setListDifficulty(e.target.value)}
+            >
+              <option value="">All Difficulties</option>
+              {DIFFICULTIES.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
           </div>
 
           {questionData.items.length === 0 ? (
             <div className="glass-panel empty-state">
-              <p>No questions match your search.</p>
+              <p>No questions match your filters.</p>
             </div>
           ) : (
             <>
@@ -659,6 +739,16 @@ export default function AdminPanel() {
                 onChange={(e) => setUsersSearch(e.target.value)}
               />
             </div>
+            <select className="pill-select" value={usersRole} onChange={(e) => setUsersRole(e.target.value)}>
+              <option value="">All Roles</option>
+              <option value="candidate">Candidate</option>
+              <option value="admin">Admin</option>
+            </select>
+            <select className="pill-select" value={usersStatus} onChange={(e) => setUsersStatus(e.target.value)}>
+              <option value="">All Statuses</option>
+              <option value="enabled">Enabled</option>
+              <option value="disabled">Disabled</option>
+            </select>
           </div>
           {!usersData ? (
             <div className="glass-panel empty-state">
@@ -1088,6 +1178,8 @@ export default function AdminPanel() {
             </div>
           </form>
         ))}
+        </div>
+      </div>
 
       <ConfirmDialog
         open={!!pendingDelete}

@@ -7,9 +7,8 @@ import Icon from "../components/Icon";
 import QuestionNote from "../components/QuestionNote";
 import ReportFlag from "../components/ReportFlag";
 import AddToDeck from "../components/AddToDeck";
+import { DOMAINS, DIFFICULTIES } from "../constants";
 
-const DOMAINS = ["DSA", "Web Development", "HR", "Aptitude"];
-const DIFFICULTIES = ["easy", "medium", "hard"];
 const PAGE_SIZE = 20;
 
 export default function QuestionBank() {
@@ -26,6 +25,8 @@ export default function QuestionBank() {
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState(null);
+  const [aiExplaining, setAiExplaining] = useState({});
+  const [aiExplanations, setAiExplanations] = useState({});
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -60,11 +61,31 @@ export default function QuestionBank() {
   }, [filters, debouncedSearch, sort, page]);
 
   async function toggleBookmark(id) {
-    await api.post(`/questions/${id}/bookmark`);
-    setData((d) => ({
-      ...d,
-      items: d.items.map((q) => (q._id === id ? { ...q, isBookmarked: !q.isBookmarked } : q)),
-    }));
+    try {
+      await api.post(`/questions/${id}/bookmark`);
+      setData((d) => ({
+        ...d,
+        items: d.items.map((q) => (q._id === id ? { ...q, isBookmarked: !q.isBookmarked } : q)),
+      }));
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to update bookmark", "error");
+    }
+  }
+
+  function toggleExpanded(id) {
+    setExpanded((current) => (current === id ? null : id));
+  }
+
+  async function aiExplain(id) {
+    setAiExplaining((g) => ({ ...g, [id]: true }));
+    try {
+      const res = await api.post(`/questions/${id}/ai-explain`, {}, { timeout: 30000 });
+      setAiExplanations((e) => ({ ...e, [id]: res.data.explanation }));
+    } catch (err) {
+      showToast(err.response?.data?.message || "AI explanation failed", "error");
+    } finally {
+      setAiExplaining((g) => ({ ...g, [id]: false }));
+    }
   }
 
   if (!data) return <SkeletonPage />;
@@ -145,7 +166,19 @@ export default function QuestionBank() {
           <ul className="question-list">
             {items.map((q) => (
               <li key={q._id} className="glass-panel question-item">
-                <div className="question-header" onClick={() => setExpanded(expanded === q._id ? null : q._id)}>
+                <div
+                  className="question-header"
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={expanded === q._id}
+                  onClick={() => toggleExpanded(q._id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleExpanded(q._id);
+                    }
+                  }}
+                >
                   <span className="badge">{q.domain}</span>
                   <span className={`badge badge-${q.difficulty}`}>{q.difficulty}</span>
                   <span className="question-title">{q.title}</span>
@@ -177,6 +210,18 @@ export default function QuestionBank() {
                       </p>
                     )}
                     {q.explanation && <p className="explanation">{q.explanation}</p>}
+                    {aiExplanations[q._id] ? (
+                      <p className="explanation">✨ {aiExplanations[q._id]}</p>
+                    ) : (
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        style={{ marginTop: "0.5rem" }}
+                        disabled={aiExplaining[q._id]}
+                        onClick={() => aiExplain(q._id)}
+                      >
+                        {aiExplaining[q._id] ? "Explaining..." : "✨ AI Explain"}
+                      </button>
+                    )}
                     <div style={{ marginTop: "0.75rem" }}>
                       <ReportFlag questionId={q._id} />
                     </div>

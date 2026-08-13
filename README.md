@@ -10,6 +10,7 @@ Built for 22MDC55 — Full Stack Development Laboratory.
 - **Backend:** Node.js, Express
 - **Database:** MongoDB (Mongoose ODM)
 - **Auth:** JWT + bcrypt password hashing, role-based middleware (candidate / admin), account-disable enforcement
+- **AI:** OpenRouter (optional) for subjective-answer grading and question explanations
 
 ## Features
 
@@ -20,7 +21,8 @@ Built for 22MDC55 — Full Stack Development Laboratory.
 - Company-specific prep paths — browse or start a session filtered to a target company's questions
 - Custom decks — curate your own question collections and practice them as a session
 - Spaced repetition review queue (Leitner system) fed automatically by wrong answers and bookmarks
-- Self-rating for subjective answers, feeding real mastery/score credit
+- Self-rating for subjective answers, feeding real mastery/score credit — or **AI grading** (via OpenRouter) that judges the answer against the reference answer and gives written feedback
+- **AI-generated explanations** — a deeper, personalized "why" for any question, or specifically why a chosen wrong MCQ answer was wrong
 - Per-question personal notes and issue reporting
 
 **Progress tracking**
@@ -80,6 +82,8 @@ npm run seed             # creates admin/candidate demo users + 50,000+ seeded q
 npm run dev               # starts API on http://localhost:5000
 ```
 
+AI grading/explanations are optional — set `OPENROUTER_API_KEY` in `server/.env` (get one at https://openrouter.ai/keys). Without it, those features return a clear "not configured" message and manual self-rating still works.
+
 Demo accounts created by the seed script:
 
 | Role      | Email                  | Password       |
@@ -120,6 +124,7 @@ If port 5173 is occupied, Vite/`npm run dev` will pick the next free port — up
 | GET    | /companies        | Authenticated  | Distinct company tags with question counts |
 | POST   | /:id/bookmark     | Authenticated  | Toggle bookmark (auto-enters review queue) |
 | POST   | /:id/flag         | Authenticated  | Report a question for admin review      |
+| POST   | /:id/ai-explain   | Authenticated  | AI-generated explanation for a question (optionally relative to a given answer) |
 | POST   | /                 | Admin          | Create a question                       |
 | PUT    | /:id              | Admin          | Update a question                       |
 | DELETE | /:id              | Admin          | Delete a question                       |
@@ -132,6 +137,7 @@ If port 5173 is occupied, Vite/`npm run dev` will pick the next free port — up
 | POST   | /:id/submit                       | Authenticated  | Submit a standard session; auto-scores MCQs |
 | POST   | /:id/next                         | Authenticated  | Grade one question and fetch the next (adaptive mode) |
 | PATCH  | /:id/answers/:questionId/self-rate | Authenticated  | Self-rate a subjective answer; recomputes score |
+| POST   | /:id/answers/:questionId/ai-grade | Authenticated  | AI-grade a subjective answer against the reference answer; recomputes score |
 | GET    | /                                  | Authenticated  | Paginated attempt history with domain/score/date filters |
 | GET    | /:id                               | Authenticated  | View a single attempt in detail          |
 
@@ -171,9 +177,9 @@ If port 5173 is occupied, Vite/`npm run dev` will pick the next free port — up
 
 ## Data Model Summary
 
-- **User** — name, email, hashed password, role (`candidate` \| `admin`), `disabled`, `dailyStreak`/`longestStreak`, `goals`
+- **User** — name, email, hashed password, role (`candidate` \| `admin`), `disabled`, `dailyStreak`/`longestStreak`, `timezoneOffsetMinutes`, `goals`
 - **Question** — domain (`DSA` \| `Web Development` \| `HR` \| `Aptitude`), type (`mcq` \| `subjective`), difficulty, companyTags, title, options/correctOptionIndex or modelAnswer, explanation
-- **Attempt** — user, domain, mode (`standard` \| `adaptive`), per-question answers with correctness/self-rating, score, adaptive state, timestamps
+- **Attempt** — user, domain, mode (`standard` \| `adaptive`), the exact `questionIds` issued at session start, per-question answers with correctness/grading source (`self` \| `ai`)/AI feedback, score, adaptive state, timestamps
 - **Bookmark** — user + question pair (unique index)
 - **ReviewItem** — Leitner-box spaced-repetition state per user/question
 - **Note** — personal free-text note per user/question
@@ -184,4 +190,4 @@ If port 5173 is occupied, Vite/`npm run dev` will pick the next free port — up
 
 ## Scope Notes
 
-Live video interviewing, AI-based subjective answer grading, and payment integration are out of scope for this version (see `PrepWise_Scope_FR_OnePage.pdf`) and are listed as future enhancements.
+Live video interviewing and payment integration are out of scope for this version (see `PrepWise_Scope_FR_OnePage.pdf`) and are listed as future enhancements. AI-based subjective answer grading and AI question explanations are implemented (optional, via OpenRouter — see Setup).

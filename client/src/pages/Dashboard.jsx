@@ -103,8 +103,12 @@ export default function Dashboard() {
   const hasGoals = goals.targetStreak || goals.targetScore || goals.targetWeeklyAttempts;
 
   async function toggleDailyBookmark() {
-    await api.post(`/questions/${daily._id}/bookmark`);
-    setDaily((d) => ({ ...d, isBookmarked: !d.isBookmarked }));
+    try {
+      await api.post(`/questions/${daily._id}/bookmark`);
+      setDaily((d) => ({ ...d, isBookmarked: !d.isBookmarked }));
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to update bookmark", "error");
+    }
   }
 
   if (!data) return <SkeletonPage />;

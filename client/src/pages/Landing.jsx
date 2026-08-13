@@ -56,7 +56,7 @@ const STATS = [
 export default function Landing() {
   const { user, loading } = useAuth();
 
-  if (!loading && user) return <Navigate to="/dashboard" replace />;
+  if (!loading && user) return <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />;
 
   return (
     <div className="page fade-in">

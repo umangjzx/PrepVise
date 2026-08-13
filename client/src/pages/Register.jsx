@@ -55,7 +55,7 @@ export default function Register() {
         </div>
       </div>
       <div className="auth-panel-wrap">
-        <form className="auth-card glass-panel" onSubmit={handleSubmit}>
+        <form className="auth-form auth-card glass-panel" onSubmit={handleSubmit}>
           <h2>Create your account</h2>
           {error && <p className="form-error">{error}</p>}
           <label>

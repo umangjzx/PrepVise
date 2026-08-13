@@ -18,8 +18,9 @@ export default function AddToDeck({ questionId }) {
       try {
         const res = await api.get("/decks");
         setDecks(res.data);
-      } catch {
-        setDecks([]);
+      } catch (err) {
+        setOpen(false);
+        showToast(err.response?.data?.message || "Failed to load your decks", "error");
       }
     }
   }

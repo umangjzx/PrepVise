@@ -16,12 +16,15 @@ function pagination(query, defaultSize = DEFAULT_PAGE_SIZE) {
 // ---------- users ----------
 
 async function listUsers(req, res) {
-  const { search } = req.query;
+  const { search, role, status } = req.query;
   const filter = {};
   if (search && search.trim()) {
     const re = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     filter.$or = [{ name: re }, { email: re }];
   }
+  if (["candidate", "admin"].includes(role)) filter.role = role;
+  if (status === "disabled") filter.disabled = true;
+  else if (status === "enabled") filter.disabled = { $ne: true };
   const { page, limit, skip } = pagination(req.query);
   const [items, total] = await Promise.all([
     User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),

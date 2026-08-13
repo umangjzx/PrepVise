@@ -15,6 +15,8 @@ export default function Decks() {
   const [expanded, setExpanded] = useState(null);
   const [expandedDeck, setExpandedDeck] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [removingQuestionId, setRemovingQuestionId] = useState(null);
 
   function load() {
     api
@@ -55,19 +57,35 @@ export default function Decks() {
   }
 
   async function removeQuestion(deckId, questionId) {
-    await api.delete(`/decks/${deckId}/questions/${questionId}`);
-    const res = await api.get(`/decks/${deckId}`);
-    setExpandedDeck(res.data);
-    load();
+    if (removingQuestionId) return;
+    setRemovingQuestionId(questionId);
+    try {
+      await api.delete(`/decks/${deckId}/questions/${questionId}`);
+      const res = await api.get(`/decks/${deckId}`);
+      setExpandedDeck(res.data);
+      load();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to remove question", "error");
+    } finally {
+      setRemovingQuestionId(null);
+    }
   }
 
   async function confirmDelete() {
+    if (deleting) return;
     const id = pendingDelete;
     setPendingDelete(null);
-    await api.delete(`/decks/${id}`);
-    showToast("Deck deleted", "success");
-    if (expanded === id) setExpanded(null);
-    load();
+    setDeleting(true);
+    try {
+      await api.delete(`/decks/${id}`);
+      showToast("Deck deleted", "success");
+      if (expanded === id) setExpanded(null);
+      load();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to delete deck", "error");
+    } finally {
+      setDeleting(false);
+    }
   }
 
   if (!decks) return <SkeletonPage />;
@@ -100,7 +118,19 @@ export default function Decks() {
         <ul className="question-list">
           {decks.map((d) => (
             <li key={d._id} className="glass-panel question-item">
-              <div className="question-header" onClick={() => toggleExpand(d)}>
+              <div
+                className="question-header"
+                role="button"
+                tabIndex={0}
+                aria-expanded={expanded === d._id}
+                onClick={() => toggleExpand(d)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleExpand(d);
+                  }
+                }}
+              >
                 <span className="question-title">{d.name}</span>
                 <span className="badge">{d.questionCount} questions</span>
                 {d.questionCount > 0 && (
@@ -142,8 +172,12 @@ export default function Decks() {
                           <span>
                             <span className="badge">{q.domain}</span> {q.title}
                           </span>
-                          <button className="btn btn-ghost btn-sm" onClick={() => removeQuestion(d._id, q._id)}>
-                            Remove
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            disabled={removingQuestionId === q._id}
+                            onClick={() => removeQuestion(d._id, q._id)}
+                          >
+                            {removingQuestionId === q._id ? "Removing..." : "Remove"}
                           </button>
                         </li>
                       ))}

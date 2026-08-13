@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -24,8 +24,15 @@ import "./App.css";
 
 function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const location = useLocation();
+  const isAdminRoute = location.pathname.startsWith("/admin");
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
+  // The command palette searches/links to candidate-only pages, so it isn't
+  // relevant for admin accounts — same reasoning as hiding the candidate nav.
   useEffect(() => {
+    if (isAdmin) return;
     function handleKeyDown(e) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -34,12 +41,12 @@ function AppShell() {
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [isAdmin]);
 
   return (
     <>
-      <Navbar onOpenPalette={() => setPaletteOpen(true)} />
-      <main>
+      <Navbar onOpenPalette={() => !isAdmin && setPaletteOpen(true)} />
+      <main className={isAdminRoute ? "admin-route" : undefined}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -111,7 +118,7 @@ function AppShell() {
           <Route
             path="/profile"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute allowAdmin>
                 <Profile />
               </ProtectedRoute>
             }

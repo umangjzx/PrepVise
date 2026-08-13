@@ -6,8 +6,8 @@ import { useToast } from "../context/ToastContext";
 import Confetti from "../components/Confetti";
 import Icon from "../components/Icon";
 import { SkeletonPage } from "../components/Skeleton";
+import { DOMAINS } from "../constants";
 
-const DOMAINS = ["DSA", "Web Development", "HR", "Aptitude"];
 const DIFFICULTIES = ["any", "easy", "medium", "hard"];
 const COUNT_OPTIONS = [5, 10, 15];
 const MODES = ["standard", "adaptive"];
@@ -37,6 +37,10 @@ export default function MockInterview() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [sessionSeconds, setSessionSeconds] = useState(0);
   const [pendingNext, setPendingNext] = useState(null);
+  const [aiGrading, setAiGrading] = useState({});
+  const [manualOverride, setManualOverride] = useState({});
+  const [aiExplaining, setAiExplaining] = useState({});
+  const [aiExplanations, setAiExplanations] = useState({});
   const questionRefs = useRef({});
   const submitRef = useRef(() => {});
 
@@ -129,9 +133,43 @@ export default function MockInterview() {
     try {
       const res = await api.patch(`/attempts/${result.attempt._id}/answers/${questionId}/self-rate`, { isCorrect });
       setResult((r) => ({ ...r, attempt: res.data.attempt }));
+      setManualOverride((m) => ({ ...m, [questionId]: false }));
       (res.data.newAchievements || []).forEach((a) => showToast(`🏆 Achievement unlocked: ${a.label}`, "success"));
     } catch (err) {
       showToast(err.response?.data?.message || "Failed to save rating", "error");
+    }
+  }
+
+  async function aiGrade(questionId) {
+    setAiGrading((g) => ({ ...g, [questionId]: true }));
+    try {
+      const res = await api.post(
+        `/attempts/${result.attempt._id}/answers/${questionId}/ai-grade`,
+        {},
+        { timeout: 30000 }
+      );
+      setResult((r) => ({ ...r, attempt: res.data.attempt }));
+      (res.data.newAchievements || []).forEach((a) => showToast(`🏆 Achievement unlocked: ${a.label}`, "success"));
+    } catch (err) {
+      showToast(err.response?.data?.message || "AI grading failed", "error");
+    } finally {
+      setAiGrading((g) => ({ ...g, [questionId]: false }));
+    }
+  }
+
+  async function aiExplain(questionId, userAnswer) {
+    setAiExplaining((g) => ({ ...g, [questionId]: true }));
+    try {
+      const res = await api.post(
+        `/questions/${questionId}/ai-explain`,
+        { userAnswer },
+        { timeout: 30000 }
+      );
+      setAiExplanations((e) => ({ ...e, [questionId]: res.data.explanation }));
+    } catch (err) {
+      showToast(err.response?.data?.message || "AI explanation failed", "error");
+    } finally {
+      setAiExplaining((g) => ({ ...g, [questionId]: false }));
     }
   }
 
@@ -169,6 +207,10 @@ export default function MockInterview() {
   useEffect(() => {
     if (!attemptId || result) return;
     if (secondsLeft <= 0) {
+      // If a manual submit is already in flight, don't fire a second, overlapping
+      // one — once it resolves and `loading` flips back to false, this effect
+      // re-runs (loading is a dependency below) and will end the session then.
+      if (loading) return;
       showToast("Time's up! Ending your session.", "info");
       submitRef.current();
       return;
@@ -176,7 +218,7 @@ export default function MockInterview() {
     const t = setInterval(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [secondsLeft, attemptId, result]);
+  }, [secondsLeft, attemptId, result, loading]);
 
   function resetSession() {
     setAttemptId(null);
@@ -250,24 +292,57 @@ export default function MockInterview() {
                   {q.title}
                 </p>
                 {q.type === "mcq" ? (
-                  <p className={answer?.isCorrect ? "correct" : "incorrect"}>
-                    Your answer: {q.options[responses[q._id]?.selectedOptionIndex] ?? "No answer"}{" "}
-                    {answer?.isCorrect ? "✓" : `✗ (Correct: ${q.options[model.correctOptionIndex]})`}
-                  </p>
+                  <>
+                    <p className={answer?.isCorrect ? "correct" : "incorrect"}>
+                      Your answer: {q.options[responses[q._id]?.selectedOptionIndex] ?? "No answer"}{" "}
+                      {answer?.isCorrect ? "✓" : `✗ (Correct: ${q.options[model.correctOptionIndex]})`}
+                    </p>
+                    {!answer?.isCorrect &&
+                      (aiExplanations[q._id] ? (
+                        <p className="explanation">✨ {aiExplanations[q._id]}</p>
+                      ) : (
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          style={{ marginTop: "0.5rem" }}
+                          disabled={aiExplaining[q._id]}
+                          onClick={() => aiExplain(q._id, responses[q._id]?.selectedOptionIndex)}
+                        >
+                          {aiExplaining[q._id] ? "Explaining..." : "✨ Explain why"}
+                        </button>
+                      ))}
+                  </>
                 ) : (
                   <>
                     <p>Your answer: {responses[q._id]?.subjectiveResponse || "No answer"}</p>
                     <p className="explanation">Model answer: {model.modelAnswer}</p>
-                    {answer?.selfRated ? (
-                      <p className={answer.isCorrect ? "correct" : "incorrect"}>
-                        Self-rated: {answer.isCorrect ? "✓ Correct" : "✗ Incorrect"}
-                      </p>
+                    {answer?.selfRated && !manualOverride[q._id] ? (
+                      <div style={{ marginTop: "0.4rem" }}>
+                        <p className={answer.isCorrect ? "correct" : "incorrect"}>
+                          {answer.gradedBy === "ai" ? "✨ AI graded" : "Self-rated"}:{" "}
+                          {answer.isCorrect ? "✓ Correct" : "✗ Incorrect"}
+                        </p>
+                        {answer.feedback && <p className="explanation">{answer.feedback}</p>}
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          style={{ marginTop: "0.5rem" }}
+                          onClick={() => setManualOverride((m) => ({ ...m, [q._id]: true }))}
+                        >
+                          Rate differently
+                        </button>
+                      </div>
                     ) : (
                       result.attempt.completedAt && (
                         <div className="admin-form-actions" style={{ marginTop: "0.5rem" }}>
                           <span className="page-sub" style={{ alignSelf: "center" }}>
                             Rate your answer:
                           </span>
+                          <button
+                            className="btn btn-primary btn-sm"
+                            disabled={aiGrading[q._id]}
+                            onClick={() => aiGrade(q._id)}
+                          >
+                            {aiGrading[q._id] ? "Grading..." : "✨ AI Grade"}
+                          </button>
                           <button className="btn btn-ghost btn-sm" onClick={() => selfRate(q._id, true)}>
                             Mark Correct
                           </button>

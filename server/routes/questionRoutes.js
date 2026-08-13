@@ -1,4 +1,5 @@
 const express = require("express");
+const rateLimit = require("express-rate-limit");
 const {
   listQuestions,
   getQuestion,
@@ -11,11 +12,22 @@ const {
   listCompanies,
   bulkImport,
   flagQuestion,
+  aiExplainQuestion,
 } = require("../controllers/questionController");
 const { protect, requireRole } = require("../middleware/auth");
 const asyncHandler = require("../middleware/asyncHandler");
 
 const router = express.Router();
+
+// AI explanations make a paid, slow external call — cap it separately from
+// normal traffic so a runaway client can't run up cost.
+const aiExplainLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many AI explanation requests. Please wait a few minutes and try again." },
+});
 
 router.get("/bookmarks", protect, asyncHandler(listBookmarks));
 router.get("/daily/today", protect, asyncHandler(getDailyQuestion));
@@ -28,5 +40,6 @@ router.put("/:id", protect, requireRole("admin"), asyncHandler(updateQuestion));
 router.delete("/:id", protect, requireRole("admin"), asyncHandler(deleteQuestion));
 router.post("/:id/bookmark", protect, asyncHandler(toggleBookmark));
 router.post("/:id/flag", protect, asyncHandler(flagQuestion));
+router.post("/:id/ai-explain", protect, aiExplainLimiter, asyncHandler(aiExplainQuestion));
 
 module.exports = router;

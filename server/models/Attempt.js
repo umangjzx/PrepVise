@@ -4,9 +4,11 @@ const answerSchema = new mongoose.Schema(
   {
     question: { type: mongoose.Schema.Types.ObjectId, ref: "Question", required: true },
     selectedOptionIndex: { type: Number },
-    subjectiveResponse: { type: String },
+    subjectiveResponse: { type: String, maxlength: 8000 },
     isCorrect: { type: Boolean },
     selfRated: { type: Boolean, default: false },
+    gradedBy: { type: String, enum: ["self", "ai"] },
+    feedback: { type: String, maxlength: 1500 },
   },
   { _id: false }
 );
@@ -30,6 +32,9 @@ const attemptSchema = new mongoose.Schema(
       required: true,
     },
     answers: [answerSchema],
+    // The exact set of questions issued at session start. Submitted answers are
+    // validated against this so a client can't inject arbitrary question IDs.
+    questionIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Question" }],
     totalQuestions: { type: Number, required: true },
     score: { type: Number, default: 0 },
     mode: { type: String, enum: ["standard", "adaptive"], default: "standard" },

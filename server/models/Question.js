@@ -22,4 +22,21 @@ const questionSchema = new mongoose.Schema(
 
 questionSchema.index({ domain: 1, difficulty: 1, companyTags: 1 });
 
+questionSchema.pre("validate", function enforceTypeIntegrity(next) {
+  if (this.type === "mcq") {
+    if (!Array.isArray(this.options) || this.options.length < 2) {
+      return next(new Error("MCQ questions require at least 2 options"));
+    }
+    const idx = this.correctOptionIndex;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= this.options.length) {
+      return next(new Error("MCQ questions require a valid correctOptionIndex within the options range"));
+    }
+  } else if (this.type === "subjective") {
+    if (!this.modelAnswer || !this.modelAnswer.trim()) {
+      return next(new Error("Subjective questions require a modelAnswer"));
+    }
+  }
+  next();
+});
+
 module.exports = mongoose.model("Question", questionSchema);

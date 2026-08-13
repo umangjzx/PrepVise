@@ -18,8 +18,12 @@ export default function Bookmarks() {
   useEffect(load, []);
 
   async function removeBookmark(id) {
-    await api.post(`/questions/${id}/bookmark`);
-    load();
+    try {
+      await api.post(`/questions/${id}/bookmark`);
+      load();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to remove bookmark", "error");
+    }
   }
 
   if (!questions) return <SkeletonPage />;
