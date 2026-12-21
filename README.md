@@ -1,8 +1,6 @@
-# PrepWise: Ace Every Interview
+# PrepVise: Ace Every Interview
 
 A full-stack MERN application for structured interview preparation — a 53,000+ question bank spanning DSA, Web Development, HR, and Aptitude, timed and difficulty-adaptive mock interview sessions, spaced-repetition review, personal goals and achievements, custom question decks, company-specific prep paths, and a full admin console for content moderation, platform analytics, and user management.
-
-Built for 22MDC55 — Full Stack Development Laboratory.
 
 ## Tech Stack
 
@@ -84,7 +82,7 @@ npm run dev               # starts API on http://localhost:5000
 
 AI grading/explanations are optional — set `OPENROUTER_API_KEY` in `server/.env` (get one at https://openrouter.ai/keys). Without it, those features return a clear "not configured" message and manual self-rating still works.
 
-Demo accounts created by the seed script:
+Demo accounts created by the seed script (local development only; never use these credentials on a deployed instance):
 
 | Role      | Email                  | Password       |
 |-----------|-------------------------|-----------------|
@@ -190,4 +188,10 @@ If port 5173 is occupied, Vite/`npm run dev` will pick the next free port — up
 
 ## Scope Notes
 
-Live video interviewing and payment integration are out of scope for this version (see `PrepWise_Scope_FR_OnePage.pdf`) and are listed as future enhancements. AI-based subjective answer grading and AI question explanations are implemented (optional, via OpenRouter — see Setup).
+Live video interviewing and payment integration are out of scope for this version and are listed as future enhancements. AI-based subjective answer grading and AI question explanations are implemented (optional, via OpenRouter — see Setup).
+
+## License
+
+[MIT](LICENSE)
+
+Built for 22MDC55 — Full Stack Development Laboratory.
