@@ -1,6 +1,6 @@
 # PrepVise: Ace Every Interview
 
-A full-stack MERN application for structured interview preparation — a seeded question bank (~53,000 generated entries, about 16,600 distinct) spanning DSA, Web Development, HR, and Aptitude, timed and difficulty-adaptive mock interview sessions, spaced-repetition review, personal goals and achievements, custom question decks, company-tag filtering (tags in the seed data are illustrative), and a full admin console for content moderation, platform analytics, and user management.
+A full-stack MERN application for structured interview preparation — a question bank built from openly licensed sources (Open Trivia DB, Stack Overflow, MDN) spanning DSA, Web Development, Computer Science, HR, and Aptitude, with attributed study material, timed and difficulty-adaptive mock interview sessions, spaced-repetition review, personal goals and achievements, custom question decks, company-tag filtering (tags are suggested by users and approved by admins), and a full admin console for content moderation, platform analytics, and user management.
 
 ## Tech Stack
 
@@ -13,10 +13,11 @@ A full-stack MERN application for structured interview preparation — a seeded 
 ## Features
 
 **Practice & prep**
-- Categorized question bank (~53,000 template-generated seed entries, ~16,600 distinct; replace with real content for production) with server-side search, filtering, and pagination
+- Categorized question bank imported from real, openly licensed sources (see [Content sources](#content-sources)), with server-side search, filtering, pagination, and per-question source attribution
+- **Learn** page: attributed excerpts of MDN Web Docs with links to the full pages
 - Standard mock interview sessions (fixed question set, session countdown timer, auto-submit)
 - Difficulty-adaptive sessions — difficulty rises/falls in real time based on a running correct-streak
-- Company-tag prep paths — browse or start a session filtered by company tag (seed tags are illustrative, not real company data)
+- Company-tag prep paths — browse or start a session filtered by company tag. Candidates suggest tags; admins approve them
 - Custom decks — curate your own question collections and practice them as a session
 - Spaced repetition review queue (Leitner system) fed automatically by wrong answers and bookmarks
 - Self-rating for subjective answers, feeding real mastery/score credit — or **AI grading** (via OpenRouter) that judges the answer against the reference answer and gives written feedback
@@ -32,6 +33,7 @@ A full-stack MERN application for structured interview preparation — a seeded 
 
 **Admin console**
 - Question CRUD, JSON/CSV bulk import, company-tag autocomplete
+- **Content Review** queue for imported/LLM-generated questions and company-tag suggestions
 - User management — search, promote/demote role, disable/re-enable accounts, inspect any candidate's attempt history
 - Platform analytics — attempts over time, domain breakdown, completion rate, active users
 - Content moderation — review and resolve candidate-reported question flags
@@ -55,7 +57,9 @@ PrepVise/
 │   ├── routes/                 # Express routers
 │   ├── middleware/             # auth (JWT + disabled check), requireRole, asyncHandler, errorHandler
 │   ├── utils/                  # settings, achievements, reviewLeitner, streak, csvParse
-│   ├── seed/                   # Large-scale question generators + seed.js
+│   ├── importers/              # Open Trivia DB, Stack Overflow, MDN importers + runner
+│   ├── jobs/                   # Optional nightly import (node-cron)
+│   ├── seed/                   # seed.js (demo users + import), purgeSynthetic.js
 │   └── server.js               # App entry point
 └── client/                     # React (Vite) frontend
     └── src/
@@ -76,7 +80,7 @@ PrepVise/
 cd server
 npm install
 cp .env.example .env   # fill in MONGO_URI and JWT_SECRET
-npm run seed             # creates admin/candidate demo users + ~53,000 generated seed questions
+npm run seed             # creates admin/candidate demo users, then imports real content (needs internet, a few minutes)
 npm run dev               # starts API on http://localhost:5000
 ```
 
@@ -195,3 +199,19 @@ Live video interviewing and payment integration are out of scope for this versio
 [MIT](LICENSE)
 
 Built for 22MDC55 — Full Stack Development Laboratory.
+
+## Content sources
+
+Questions and study material are imported, not generated from templates. Every imported item stores its source, link, licence and attribution, which the app shows next to the question.
+
+| Source | What it provides | Licence | Goes live |
+|---|---|---|---|
+| [Open Trivia DB](https://opentdb.com) | Computer-science and maths multiple-choice questions | CC BY-SA 4.0 | Directly |
+| [Stack Overflow](https://api.stackexchange.com) | High-score questions with an accepted answer (DSA, web, CS), as subjective questions | CC BY-SA 4.0 / 3.0 (by post date) | After admin approval |
+| [MDN Web Docs](https://github.com/mdn/content) | Study material excerpts on the **Learn** page; with `OPENROUTER_API_KEY` set, an LLM also drafts MCQs grounded in each page | CC BY-SA 2.5 | Material directly; questions after admin approval |
+
+Run the importers with `npm run import` (or `npm run import -- opentdb mdn`), or turn on the nightly job with `ENABLE_IMPORT_CRON=true` (schedule in `IMPORT_CRON`). Imports are idempotent. Admins can also trigger one from **Admin > Content Review**.
+
+Not used on purpose: LeetCode, GeeksforGeeks, InterviewBit and IndiaBIX (copyrighted, scraping breaks their terms) and Glassdoor (no legitimate bulk source). HR questions are not covered by a free source yet: add your own through the admin console or bulk import.
+
+Upgrading a database seeded by the old template generators: `npm run purge-synthetic` (dry run) then `npm run purge-synthetic -- --yes` removes questions that have no source. Back up first.

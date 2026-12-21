@@ -149,4 +149,4 @@ async function explainQuestion({ title, type, options, correctOptionIndex, model
   return { explanation: parsed.explanation.trim().slice(0, 1800) };
 }
 
-module.exports = { gradeSubjectiveAnswer, explainQuestion };
+module.exports = { gradeSubjectiveAnswer, explainQuestion, callOpenRouterJSON };

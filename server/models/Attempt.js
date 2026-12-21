@@ -28,7 +28,7 @@ const attemptSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     domain: {
       type: String,
-      enum: ["DSA", "Web Development", "HR", "Aptitude"],
+      enum: ["DSA", "Web Development", "HR", "Aptitude", "Computer Science"],
       required: true,
     },
     answers: [answerSchema],
