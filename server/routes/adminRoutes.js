@@ -12,6 +12,13 @@ const {
   getAppSettings,
   updateAppSettings,
 } = require("../controllers/adminController");
+const {
+  listCandidates,
+  reviewCandidate,
+  triggerImport,
+  listTagSuggestions,
+  reviewTagSuggestion,
+} = require("../controllers/contentController");
 const { protect, requireRole } = require("../middleware/auth");
 const asyncHandler = require("../middleware/asyncHandler");
 
@@ -34,5 +41,11 @@ router.get("/question-quality", asyncHandler(getQuestionQuality));
 
 router.get("/settings", asyncHandler(getAppSettings));
 router.put("/settings", asyncHandler(updateAppSettings));
+
+router.get("/candidates", asyncHandler(listCandidates));
+router.patch("/candidates/:id", asyncHandler(reviewCandidate));
+router.post("/import", asyncHandler(triggerImport));
+router.get("/company-tags", asyncHandler(listTagSuggestions));
+router.patch("/company-tags/:id", asyncHandler(reviewTagSuggestion));
 
 module.exports = router;

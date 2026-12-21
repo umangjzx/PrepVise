@@ -4,7 +4,7 @@ const questionSchema = new mongoose.Schema(
   {
     domain: {
       type: String,
-      enum: ["DSA", "Web Development", "HR", "Aptitude"],
+      enum: ["DSA", "Web Development", "HR", "Aptitude", "Computer Science"],
       required: true,
     },
     type: { type: String, enum: ["mcq", "subjective"], required: true },
@@ -15,6 +15,14 @@ const questionSchema = new mongoose.Schema(
     options: [{ type: String }],
     correctOptionIndex: { type: Number },
     modelAnswer: { type: String, default: "" },
+    // Provenance. Imported content must always carry its source and licence so
+    // we can show attribution (CC BY-SA requires it). Hand-written questions
+    // leave these empty.
+    source: { type: String, default: "" }, // e.g. "opentdb", "stackexchange", "mdn-llm"
+    sourceUrl: { type: String, default: "" },
+    license: { type: String, default: "" },
+    attribution: { type: String, default: "" },
+    externalId: { type: String, index: { unique: true, sparse: true } },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }

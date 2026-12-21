@@ -76,6 +76,17 @@ export default function QuestionBank() {
     setExpanded((current) => (current === id ? null : id));
   }
 
+  async function suggestCompany(id) {
+    const tag = window.prompt("Which company asked this question?");
+    if (!tag || !tag.trim()) return;
+    try {
+      const res = await api.post(`/questions/${id}/company-tags`, { tag: tag.trim() });
+      showToast(res.data.message, "success");
+    } catch (err) {
+      showToast(err.response?.data?.message || "Could not submit suggestion", "error");
+    }
+  }
+
   async function aiExplain(id) {
     setAiExplaining((g) => ({ ...g, [id]: true }));
     try {
@@ -222,6 +233,20 @@ export default function QuestionBank() {
                         {aiExplaining[q._id] ? "Explaining..." : "✨ AI Explain"}
                       </button>
                     )}
+                    {q.source && (
+                      <p className="page-sub" style={{ marginTop: "0.5rem" }}>
+                        Source:{" "}
+                        <a href={q.sourceUrl} target="_blank" rel="noreferrer">{q.attribution || q.source}</a>
+                        {q.license && !q.attribution ? ` (${q.license})` : ""}
+                      </p>
+                    )}
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      style={{ marginTop: "0.5rem" }}
+                      onClick={() => suggestCompany(q._id)}
+                    >
+                      Suggest a company tag
+                    </button>
                     <div style={{ marginTop: "0.75rem" }}>
                       <ReportFlag questionId={q._id} />
                     </div>

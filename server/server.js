@@ -12,6 +12,8 @@ const reviewRoutes = require("./routes/reviewRoutes");
 const noteRoutes = require("./routes/noteRoutes");
 const deckRoutes = require("./routes/deckRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const materialRoutes = require("./routes/materialRoutes");
+const { startNightlyImport } = require("./jobs/nightly");
 
 if (!process.env.JWT_SECRET) {
   console.error("JWT_SECRET is not set. Copy server/.env.example to server/.env and set it.");
@@ -43,6 +45,7 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/notes", noteRoutes);
 app.use("/api/decks", deckRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/materials", materialRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
@@ -52,6 +55,7 @@ const PORT = process.env.PORT || 5000;
 connectDB()
   .then(() => {
     app.listen(PORT, () => console.log(`PrepVise API running on port ${PORT}`));
+    startNightlyImport();
   })
   .catch((err) => {
     console.error("Failed to connect to MongoDB:", err.message);

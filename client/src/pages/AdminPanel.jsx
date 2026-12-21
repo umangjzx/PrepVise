@@ -8,6 +8,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { SkeletonPage } from "../components/Skeleton";
 import Icon from "../components/Icon";
 import TagInput from "../components/TagInput";
+import ContentReview from "../components/ContentReview";
 import { DOMAINS, DIFFICULTIES } from "../constants";
 
 const PAGE_SIZE = 20;
@@ -366,6 +367,7 @@ export default function AdminPanel() {
       badge: stats.questionCount,
       description: "Search, edit, and remove questions in the bank.",
     },
+    { key: "review", label: "Content Review", icon: "check", description: "Approve imported questions and company-tag suggestions." },
     { key: "import", label: "Bulk Import", icon: "upload", description: "Import many questions at once from CSV or JSON." },
     { key: "users", label: "Users", icon: "users", badge: stats.userCount, description: "Manage roles and account access." },
     { key: "analytics", label: "Analytics", icon: "trending-up", description: "Usage trends across every candidate." },
@@ -934,6 +936,8 @@ export default function AdminPanel() {
             )}
           </>
         ))}
+
+      {tab === "review" && <ContentReview onChanged={loadStats} />}
 
       {tab === "flags" && (
         <>

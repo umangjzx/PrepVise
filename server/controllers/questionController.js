@@ -6,7 +6,7 @@ const { parseCSV } = require("../utils/csvParse");
 const { checkAndAward } = require("../utils/achievements");
 const { explainQuestion } = require("../utils/ai");
 
-const VALID_DOMAINS = ["DSA", "Web Development", "HR", "Aptitude"];
+const VALID_DOMAINS = ["DSA", "Web Development", "HR", "Aptitude", "Computer Science"];
 const VALID_TYPES = ["mcq", "subjective"];
 const VALID_DIFFICULTIES = ["easy", "medium", "hard"];
 

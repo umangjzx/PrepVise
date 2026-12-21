@@ -14,6 +14,7 @@ import QuestionBank from "./pages/QuestionBank";
 import MockInterview from "./pages/MockInterview";
 import Bookmarks from "./pages/Bookmarks";
 import Review from "./pages/Review";
+import Learn from "./pages/Learn";
 import CompanyPrep from "./pages/CompanyPrep";
 import Decks from "./pages/Decks";
 import AdminPanel from "./pages/AdminPanel";
@@ -88,6 +89,14 @@ function AppShell() {
             element={
               <ProtectedRoute>
                 <Leaderboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learn"
+            element={
+              <ProtectedRoute>
+                <Learn />
               </ProtectedRoute>
             }
           />

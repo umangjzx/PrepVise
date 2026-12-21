@@ -9,6 +9,7 @@ const LINKS = [
   { to: "/questions", label: "Question Bank" },
   { to: "/interview", label: "Mock Interview" },
   { to: "/review", label: "Review" },
+  { to: "/learn", label: "Learn" },
   { to: "/companies", label: "Companies" },
   { to: "/decks", label: "Decks" },
   { to: "/bookmarks", label: "Bookmarks" },

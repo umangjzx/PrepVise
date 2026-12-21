@@ -14,6 +14,7 @@ const {
   flagQuestion,
   aiExplainQuestion,
 } = require("../controllers/questionController");
+const { suggestCompanyTag } = require("../controllers/contentController");
 const { protect, requireRole } = require("../middleware/auth");
 const asyncHandler = require("../middleware/asyncHandler");
 
@@ -39,6 +40,7 @@ router.post("/", protect, requireRole("admin"), asyncHandler(createQuestion));
 router.put("/:id", protect, requireRole("admin"), asyncHandler(updateQuestion));
 router.delete("/:id", protect, requireRole("admin"), asyncHandler(deleteQuestion));
 router.post("/:id/bookmark", protect, asyncHandler(toggleBookmark));
+router.post("/:id/company-tags", protect, asyncHandler(suggestCompanyTag));
 router.post("/:id/flag", protect, asyncHandler(flagQuestion));
 router.post("/:id/ai-explain", protect, aiExplainLimiter, asyncHandler(aiExplainQuestion));
 
