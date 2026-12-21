@@ -1,7 +1,7 @@
 {
-  "name": "prepwise-server",
+  "name": "prepvise-server",
   "version": "1.0.0",
-  "description": "PrepWise backend API (Express + MongoDB)",
+  "description": "PrepVise backend API (Express + MongoDB)",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {

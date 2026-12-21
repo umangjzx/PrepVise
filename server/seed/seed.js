@@ -19,13 +19,17 @@ async function insertInBatches(docs) {
 }
 
 async function run() {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_SEED !== "true") {
+    console.error("Refusing to seed in production: it creates demo accounts with known passwords and wipes all questions. Set ALLOW_PRODUCTION_SEED=true to override.");
+    process.exit(1);
+  }
   await connectDB();
 
   const adminEmail = "admin@prepwise.com";
   let admin = await User.findOne({ email: adminEmail });
   if (!admin) {
     admin = await User.create({
-      name: "PrepWise Admin",
+      name: "PrepVise Admin",
       email: adminEmail,
       password: "Admin@123",
       role: "admin",

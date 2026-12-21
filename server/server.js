@@ -13,6 +13,11 @@ const noteRoutes = require("./routes/noteRoutes");
 const deckRoutes = require("./routes/deckRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is not set. Copy server/.env.example to server/.env and set it.");
+  process.exit(1);
+}
+
 const app = express();
 
 const isLocalhostOrigin = /^http:\/\/localhost:\d+$/;
@@ -46,7 +51,7 @@ const PORT = process.env.PORT || 5000;
 
 connectDB()
   .then(() => {
-    app.listen(PORT, () => console.log(`PrepWise API running on port ${PORT}`));
+    app.listen(PORT, () => console.log(`PrepVise API running on port ${PORT}`));
   })
   .catch((err) => {
     console.error("Failed to connect to MongoDB:", err.message);

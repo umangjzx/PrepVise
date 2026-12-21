@@ -1,6 +1,6 @@
 # PrepVise: Ace Every Interview
 
-A full-stack MERN application for structured interview preparation — a 53,000+ question bank spanning DSA, Web Development, HR, and Aptitude, timed and difficulty-adaptive mock interview sessions, spaced-repetition review, personal goals and achievements, custom question decks, company-specific prep paths, and a full admin console for content moderation, platform analytics, and user management.
+A full-stack MERN application for structured interview preparation — a seeded question bank (~53,000 generated entries, about 16,600 distinct) spanning DSA, Web Development, HR, and Aptitude, timed and difficulty-adaptive mock interview sessions, spaced-repetition review, personal goals and achievements, custom question decks, company-tag filtering (tags in the seed data are illustrative), and a full admin console for content moderation, platform analytics, and user management.
 
 ## Tech Stack
 
@@ -13,10 +13,10 @@ A full-stack MERN application for structured interview preparation — a 53,000+
 ## Features
 
 **Practice & prep**
-- Categorized question bank (53,000+ questions) with server-side search, filtering, and pagination
+- Categorized question bank (~53,000 template-generated seed entries, ~16,600 distinct; replace with real content for production) with server-side search, filtering, and pagination
 - Standard mock interview sessions (fixed question set, session countdown timer, auto-submit)
 - Difficulty-adaptive sessions — difficulty rises/falls in real time based on a running correct-streak
-- Company-specific prep paths — browse or start a session filtered to a target company's questions
+- Company-tag prep paths — browse or start a session filtered by company tag (seed tags are illustrative, not real company data)
 - Custom decks — curate your own question collections and practice them as a session
 - Spaced repetition review queue (Leitner system) fed automatically by wrong answers and bookmarks
 - Self-rating for subjective answers, feeding real mastery/score credit — or **AI grading** (via OpenRouter) that judges the answer against the reference answer and gives written feedback
@@ -76,7 +76,7 @@ PrepVise/
 cd server
 npm install
 cp .env.example .env   # fill in MONGO_URI and JWT_SECRET
-npm run seed             # creates admin/candidate demo users + 50,000+ seeded questions
+npm run seed             # creates admin/candidate demo users + ~53,000 generated seed questions
 npm run dev               # starts API on http://localhost:5000
 ```
 
