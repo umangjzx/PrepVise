@@ -72,6 +72,35 @@ PrepVise/
                                   # Profile, AdminPanel, Login, Register
 ```
 
+## Architecture
+
+```mermaid
+flowchart LR
+    User["Candidate or admin (browser)"] --> SPA["React + Vite SPA"]
+    SPA -->|"Axios with JWT"| API["Express server"]
+    subgraph srv["Node.js server"]
+        API --> MW["Middleware: CORS, JWT auth, role check, errorHandler"]
+        MW --> RT["Routes and controllers"]
+        RT --> UT["utils: reviewLeitner, streak, achievements, settings"]
+        RT --> AIU["utils/ai.js"]
+        CRON["jobs/nightly.js (node-cron, optional)"] --> IMP["importers"]
+        ADM["Admin import via contentController"] --> IMP
+    end
+    RT --> DB[("MongoDB via Mongoose")]
+    UT --> DB
+    IMP --> DB
+    AIU --> OR["OpenRouter API (optional)"]
+    IMP --> OTDB["Open Trivia DB"]
+    IMP --> SE["Stack Exchange API"]
+    IMP --> MDN["MDN content on GitHub"]
+```
+
+- **React SPA**: `client/src/` (`pages/`, `components/`, `services/api.js` Axios instance with JWT interceptor).
+- **Express entry, middleware and routes**: `server/server.js`, `server/middleware/`, `server/routes/`, `server/controllers/`.
+- **Data store**: `server/models/` (Mongoose schemas) via `server/config/db.js`.
+- **AI grading and explanations**: `server/utils/ai.js`, used by `attemptController.js` and `questionController.js`.
+- **Content importers and nightly job**: `server/importers/` (`opentdb.js`, `stackexchange.js`, `mdn.js`), `server/jobs/nightly.js` (enabled with `ENABLE_IMPORT_CRON=true`).
+
 ## Setup
 
 ### 1. Backend
