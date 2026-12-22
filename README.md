@@ -1,6 +1,6 @@
 # PrepVise: Ace Every Interview
 
-A full-stack MERN application for structured interview preparation — a question bank built from openly licensed sources (Open Trivia DB, Stack Overflow, MDN) spanning DSA, Web Development, Computer Science, HR, and Aptitude, with attributed study material, timed and difficulty-adaptive mock interview sessions, spaced-repetition review, personal goals and achievements, custom question decks, company-tag filtering (tags are suggested by users and approved by admins), and a full admin console for content moderation, platform analytics, and user management.
+A full-stack MERN application for structured interview preparation — a question bank built from openly licensed sources (Open Trivia DB, Stack Exchange API, MDN) spanning DSA, Web Development, Computer Science, HR, and Aptitude, with attributed study material, timed and difficulty-adaptive mock interview sessions, spaced-repetition review, personal goals and achievements, custom question decks, company-tag filtering (tags are suggested by users and approved by admins), and a full admin console for content moderation, platform analytics, and user management.
 
 ## Tech Stack
 
@@ -53,11 +53,12 @@ PrepVise/
 │   ├── models/                 # User, Question, Attempt, Bookmark, ReviewItem,
 │   │                           # Note, Deck, QuestionFlag, UserAchievement, AppSettings
 │   ├── controllers/            # Route handlers (auth, question, attempt, dashboard,
-│   │                           # review, note, deck, admin)
+│   │                           # review, note, deck, admin, content)
+│   │   └── contentController.js  # Admin import trigger, candidate review, company-tag suggestions, study materials
 │   ├── routes/                 # Express routers
 │   ├── middleware/             # auth (JWT + disabled check), requireRole, asyncHandler, errorHandler
 │   ├── utils/                  # settings, achievements, reviewLeitner, streak, csvParse
-│   ├── importers/              # Open Trivia DB, Stack Overflow, MDN importers + runner
+│   ├── importers/              # Open Trivia DB, Stack Exchange API, MDN importers + runner
 │   ├── jobs/                   # Optional nightly import (node-cron)
 │   ├── seed/                   # seed.js (demo users + import), purgeSynthetic.js
 │   └── server.js               # App entry point
@@ -236,7 +237,7 @@ Questions and study material are imported, not generated from templates. Every i
 | Source | What it provides | Licence | Goes live |
 |---|---|---|---|
 | [Open Trivia DB](https://opentdb.com) | Computer-science and maths multiple-choice questions | CC BY-SA 4.0 | Directly |
-| [Stack Overflow](https://api.stackexchange.com) | High-score questions with an accepted answer (DSA, web, CS), as subjective questions | CC BY-SA 4.0 / 3.0 (by post date) | After admin approval |
+| [Stack Exchange API (Stack Overflow)](https://api.stackexchange.com) | High-score questions with an accepted answer (DSA, web, CS), as subjective questions | CC BY-SA 4.0 / 3.0 (by post date) | After admin approval |
 | [MDN Web Docs](https://github.com/mdn/content) | Study material excerpts on the **Learn** page; with `OPENROUTER_API_KEY` set, an LLM also drafts MCQs grounded in each page | CC BY-SA 2.5 | Material directly; questions after admin approval |
 
 Run the importers with `npm run import` (or `npm run import -- opentdb mdn`), or turn on the nightly job with `ENABLE_IMPORT_CRON=true` (schedule in `IMPORT_CRON`). Imports are idempotent. Admins can also trigger one from **Admin > Content Review**.
